@@ -14,6 +14,18 @@
 
 import type { Equipment } from "./types";
 
+async function throwApiError(res: Response): Promise<never> {
+  let msg = `เกิดข้อผิดพลาด (${res.status})`;
+  try {
+    const body: { message?: string } = await res.json();
+    if (body.message) {
+      msg = body.message;
+    }
+  } catch {
+  }
+  throw new Error(msg);
+}
+
 export async function getItems(): Promise<Equipment[]> {
   const res = await fetch("/api/items");
   if (!res.ok) {
@@ -21,4 +33,46 @@ export async function getItems(): Promise<Equipment[]> {
   }
   const data: Equipment[] = await res.json();
   return data;
+}
+
+export async function addRequest(name: string): Promise<Equipment> {
+  const res = await fetch("/api/items", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) {
+    await throwApiError(res);
+  }
+  const data: Equipment = await res.json();
+  return data;
+}
+
+export async function borrowRequest(id: number, userId: string): Promise<void> {
+  const res = await fetch(`/api/items/${id}/borrow`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId }),
+  });
+  if (!res.ok) {
+    await throwApiError(res);
+  }
+}
+
+export async function returnRequest(id: number): Promise<void> {
+  const res = await fetch(`/api/items/${id}/return`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    await throwApiError(res);
+  }
+}
+
+export async function removeRequest(id: number): Promise<void> {
+  const res = await fetch(`/api/items/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    await throwApiError(res);
+  }
 }
